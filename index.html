@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Honorarios — Arquitectura Clínica</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal:    #0B6B58;
+    --teal-l:  #E0F2EC;
+    --teal-m:  #1D9E75;
+    --blue:    #1A4B8C;
+    --blue-l:  #E4EDF8;
+    --blue-m:  #2D6CC0;
+    --purple:  #3D2D8C;
+    --purple-l:#EDEBFC;
+    --purple-m:#6B5ED4;
+    --amber:   #7A4A00;
+    --amber-l: #FDF3E0;
+    --ink:     #111210;
+    --muted:   #6B6A65;
+    --faint:   #F4F3EF;
+    --border:  #E2E0D8;
+    --white:   #FDFCF9;
+    --radius:  12px;
+    --shadow:  0 2px 16px rgba(0,0,0,0.07);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--faint);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Header */
+  .header {
+    background: var(--ink);
+    color: var(--white);
+    padding: 2.5rem 2rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 240px; height: 240px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.03);
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -40px; left: 40px;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.025);
+  }
+  .header-inner { max-width: 900px; margin: 0 auto; position: relative; }
+  .header-eyebrow {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.45);
+    margin-bottom: 10px;
+  }
+  .header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 400;
+    line-height: 1.15;
+    margin-bottom: 8px;
+  }
+  .header h1 em { font-style: italic; color: rgba(255,255,255,0.55); }
+  .header-sub {
+    font-size: 14px;
+    color: rgba(255,255,255,0.5);
+    font-weight: 300;
+  }
+  .partner-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 18px;
+    background: rgba(255,255,255,0.07);
+    border: 0.5px solid rgba(255,255,255,0.12);
+    border-radius: 100px;
+    padding: 5px 14px 5px 8px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+  }
+  .partner-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--teal-m);
+  }
+
+  /* Main layout */
+  .main { max-width: 900px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+  /* Controls card */
+  .controls {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+  @media(max-width:580px){ .controls-grid{ grid-template-columns: 1fr; } }
+
+  .field-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  /* Segmented control */
+  .seg {
+    display: flex;
+    background: var(--faint);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .seg button {
+    flex: 1;
+    padding: 9px 6px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .seg button.active {
+    background: var(--ink);
+    color: var(--white);
+    font-weight: 500;
+  }
+
+  /* Slider */
+  .slider-wrap { display: flex; align-items: center; gap: 10px; }
+  .slider-wrap input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  .slider-wrap input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 2px solid var(--white);
+    box-shadow: 0 0 0 1.5px var(--ink);
+    cursor: pointer;
+  }
+  .slider-val {
+    font-size: 15px;
+    font-weight: 500;
+    min-width: 60px;
+    text-align: right;
+    color: var(--ink);
+  }
+
+  /* Rates row */
+  .rates-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .rate-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--faint);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+  }
+  .rate-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .rate-label { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .rate-field input {
+    width: 52px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    text-align: center;
+    outline: none;
+    font-weight: 500;
+  }
+  .rate-unit { font-size: 11px; color: var(--muted); }
+
+  /* IVA toggle */
+  .iva-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+  .toggle {
+    width: 36px; height: 20px;
+    background: var(--border);
+    border-radius: 10px;
+    position: relative;
+    cursor: pointer;
+    transition: background .2s;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--teal); }
+  .toggle-thumb {
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 16px; height: 16px;
+    background: white;
+    border-radius: 50%;
+    transition: transform .2s;
+    pointer-events: none;
+  }
+  .toggle.on .toggle-thumb { transform: translateX(16px); }
+  .iva-badge {
+    font-size: 11px;
+    background: var(--amber-l);
+    color: var(--amber);
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-weight: 500;
+    display: none;
+  }
+  .iva-badge.show { display: inline-block; }
+
+  /* Summary row */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+  @media(max-width:480px){ .summary{ grid-template-columns: 1fr; } }
+  .sum-card {
+    border-radius: var(--radius);
+    padding: 1rem 1.125rem;
+    border: 1px solid transparent;
+  }
+  .sum-card.base { background: var(--teal-l); border-color: rgba(11,107,88,.12); }
+  .sum-card.pro  { background: var(--blue-l); border-color: rgba(26,75,140,.12); }
+  .sum-card.lux  { background: var(--purple-l); border-color: rgba(61,45,140,.12); }
+  .sum-label { font-size: 11px; font-weight: 500; letter-spacing:.05em; text-transform:uppercase; margin-bottom: 4px; }
+  .sum-card.base .sum-label { color: var(--teal); }
+  .sum-card.pro  .sum-label { color: var(--blue); }
+  .sum-card.lux  .sum-label { color: var(--purple); }
+  .sum-val { font-family: 'DM Serif Display', serif; font-size: 1.6rem; font-weight: 400; line-height: 1; }
+  .sum-card.base .sum-val { color: var(--teal); }
+  .sum-card.pro  .sum-val { color: var(--blue); }
+  .sum-card.lux  .sum-val { color: var(--purple); }
+  .sum-rate { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* Tier cards */
+  .tiers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 14px;
+    margin-bottom: 1.25rem;
+  }
+  @media(max-width:640px){ .tiers{ grid-template-columns: 1fr; } }
+  .tier {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform .18s, box-shadow .18s;
+  }
+  .tier:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(0,0,0,0.10); }
+  .tier.pro { border-color: var(--blue-m); border-width: 1.5px; }
+  .tier-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 100px;
+  }
+  .badge-base { background: var(--teal-l); color: var(--teal); }
+  .badge-pro  { background: var(--blue);   color: white; }
+  .badge-lux  { background: var(--purple-l); color: var(--purple); }
+  .tier-name { font-family: 'DM Serif Display', serif; font-size: 1.1rem; font-weight: 400; color: var(--ink); }
+  .tier-rate-note { font-size: 12px; color: var(--muted); }
+  .tier-price {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.75rem;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .tier-price-sub { font-family: 'DM Sans', sans-serif; font-size: 12px; color: var(--muted); font-weight: 400; }
+  .divider { border: none; border-top: 1px solid var(--border); }
+  .srv-list { display: flex; flex-direction: column; gap: 7px; }
+  .srv { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--ink); line-height: 1.4; }
+  .srv.off { color: var(--muted); }
+  .srv-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .dot-teal   { background: var(--teal-m); }
+  .dot-blue   { background: var(--blue-m); }
+  .dot-purple { background: var(--purple-m); }
+  .dot-off    { background: var(--border); }
+
+  /* Tractos */
+  .tractos { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .tracto {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: var(--faint);
+  }
+
+  /* Add-on */
+  .addon-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .addon-left { display: flex; align-items: center; gap: 12px; }
+  .addon-icon {
+    width: 36px; height: 36px;
+    background: var(--faint);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .addon-title { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .addon-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .addon-val { font-size: 14px; font-weight: 500; color: var(--teal); }
+  .addon-note { font-size: 11px; color: var(--muted); }
+
+  /* Info box */
+  .info-box {
+    background: var(--ink);
+    color: rgba(255,255,255,0.7);
+    border-radius: var(--radius);
+    padding: 1.125rem 1.5rem;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .info-box strong { color: white; font-weight: 500; }
+
+  /* Footer */
+  .footer {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .footer-brand { font-family: 'DM Serif Display', serif; font-size: 14px; color: var(--ink); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-eyebrow">Espacios Clínicos · Laboratorios · Veterinarias</div>
+    <h1>Calculadora de<br><em>honorarios profesionales</em></h1>
+    <div class="header-sub">Estimá el costo de tu proyecto según nivel de servicio y m²</div>
+    <div class="partner-badge">
+      <span class="partner-dot"></span>
+      En alianza con VitalTech Corp
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="controls-grid">
+      <div>
+        <div class="field-label">Tipo de proyecto</div>
+        <div class="seg" id="tipo-seg">
+          <button class="active" onclick="setTipo('clinica',this)">Clínica</button>
+          <button onclick="setTipo('laboratorio',this)">Laboratorio</button>
+          <button onclick="setTipo('veterinaria',this)">Veterinaria</button>
+        </div>
+      </div>
+      <div>
+        <div class="field-label">Metros cuadrados — <span id="m2-out" style="color:var(--ink);font-weight:500;">227 m²</span></div>
+        <div class="slider-wrap">
+          <span style="font-size:11px;color:var(--muted);">40</span>
+          <input type="range" id="m2-slider" min="40" max="600" step="5" value="227" oninput="update()">
+          <span style="font-size:11px;color:var(--muted);">600</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:1.25rem;">
+      <div class="field-label">Tarifas por nivel ($/m²) — editables</div>
+      <div class="rates-row">
+        <div class="rate-field">
+          <span class="rate-dot" style="background:var(--teal-m);"></span>
+          <span class="rate-label">Base</span>
+          <input id="r-base" type="number" value="90" min="10" oninput="update()">
+          <span class="rate-unit">$/m²</span>
+        </div>
+        <div class="rate-field">
+          <span class="rate-dot" style="background:var(--blue-m);"></span>
+          <span class="rate-label">Pro</span>
+          <input id="r-pro" type="number" value="145" min="10" oninput="update()">
+          <span class="rate-unit">$/m²</span>
+        </div>
+        <div class="rate-field">
+          <span class="rate-dot" style="background:var(--purple-m);"></span>
+          <span class="rate-label">Lux</span>
+          <input id="r-lux" type="number" value="210" min="10" oninput="update()">
+          <span class="rate-unit">$/m²</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="iva-row">
+      <div class="toggle" id="iva-toggle" onclick="toggleIva()"><div class="toggle-thumb"></div></div>
+      <span>Mostrar con IVA (13%)</span>
+      <span class="iva-badge" id="iva-badge">+13% incluido</span>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary">
+    <div class="sum-card base">
+      <div class="sum-label">Base · Essential</div>
+      <div class="sum-val" id="tot-base">—</div>
+      <div class="sum-rate" id="sub-base">$90 / m²</div>
+    </div>
+    <div class="sum-card pro">
+      <div class="sum-label">Pro · Integral</div>
+      <div class="sum-val" id="tot-pro">—</div>
+      <div class="sum-rate" id="sub-pro">$145 / m²</div>
+    </div>
+    <div class="sum-card lux">
+      <div class="sum-label">Lux · Full Suite</div>
+      <div class="sum-val" id="tot-lux">—</div>
+      <div class="sum-rate" id="sub-lux">$210 / m²</div>
+    </div>
+  </div>
+
+  <!-- Tier cards -->
+  <div class="tiers">
+
+    <div class="tier">
+      <span class="tier-badge badge-base">Base</span>
+      <div class="tier-name">Essential</div>
+      <div class="tier-rate-note" id="desc-base">$90/m² · mín. $8,000</div>
+      <div class="tier-price" id="big-base">—</div>
+      <div class="tier-price-sub">USD</div>
+      <div class="divider"></div>
+      <div class="srv-list">
+        <div class="srv"><span class="srv-dot dot-teal"></span>Estudios preliminares</div>
+        <div class="srv"><span class="srv-dot dot-teal"></span>Anteproyecto + renders 3D</div>
+        <div class="srv"><span class="srv-dot dot-teal"></span>Planos constructivos</div>
+        <div class="srv"><span class="srv-dot dot-teal"></span>Presupuesto referencial</div>
+        <div class="srv"><span class="srv-dot dot-teal"></span>Tramitología CFIA · CCSS · Municipal</div>
+        <div class="srv off"><span class="srv-dot dot-off"></span>Gestión constructoras</div>
+        <div class="srv off"><span class="srv-dot dot-off"></span>Dirección técnica de obra</div>
+        <div class="srv off"><span class="srv-dot dot-off"></span>Diseño interior clínico</div>
+      </div>
+      <div class="tractos" id="tractos-base"></div>
+    </div>
+
+    <div class="tier pro">
+      <span class="tier-badge badge-pro">Pro · Más vendido</span>
+      <div class="tier-name">Proyecto Integral</div>
+      <div class="tier-rate-note" id="desc-pro">$145/m² · mín. $14,000</div>
+      <div class="tier-price" id="big-pro">—</div>
+      <div class="tier-price-sub">USD</div>
+      <div class="divider"></div>
+      <div class="srv-list">
+        <div class="srv"><span class="srv-dot dot-blue"></span>Todo lo del nivel Base</div>
+        <div class="srv"><span class="srv-dot dot-blue"></span>Planos MEP + estructural</div>
+        <div class="srv"><span class="srv-dot dot-blue"></span>Gestión con 3 constructoras</div>
+        <div class="srv"><span class="srv-dot dot-blue"></span>Evaluación y selección de oferta</div>
+        <div class="srv"><span class="srv-dot dot-blue"></span>Dirección técnica de obra</div>
+        <div class="srv off"><span class="srv-dot dot-off"></span>Diseño interior clínico</div>
+        <div class="srv off"><span class="srv-dot dot-off"></span>Habilitación MINSA / CCSS</div>
+      </div>
+      <div class="tractos" id="tractos-pro"></div>
+    </div>
+
+    <div class="tier">
+      <span class="tier-badge badge-lux">Lux</span>
+      <div class="tier-name">Llave en Mano</div>
+      <div class="tier-rate-note" id="desc-lux">$210/m² · mín. $28,000</div>
+      <div class="tier-price" id="big-lux">—</div>
+      <div class="tier-price-sub">USD</div>
+      <div class="divider"></div>
+      <div class="srv-list">
+        <div class="srv"><span class="srv-dot dot-purple"></span>Todo lo del nivel Pro</div>
+        <div class="srv"><span class="srv-dot dot-purple"></span>Diseño interior clínico especializado</div>
+        <div class="srv"><span class="srv-dot dot-purple"></span>Renders premium ilimitados</div>
+        <div class="srv"><span class="srv-dot dot-purple"></span>Coordinación de equipo médico</div>
+        <div class="srv"><span class="srv-dot dot-purple"></span>Habilitación MINSA / CCSS</div>
+        <div class="srv"><span class="srv-dot dot-purple"></span>Garantía de proyecto 12 meses</div>
+      </div>
+      <div class="tractos" id="tractos-lux"></div>
+    </div>
+
+  </div>
+
+  <!-- Add-on VitalTech -->
+  <div class="addon-card">
+    <div class="addon-left">
+      <div class="addon-icon">&#9632;</div>
+      <div>
+        <div class="addon-title">Mobiliario clínico · VitalTech Corp</div>
+        <div class="addon-sub">Add-on opcional disponible en todos los niveles · cotización separada</div>
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div class="addon-val" id="addon-val">~$56,750 est.</div>
+      <div class="addon-note">Estimado a $250/m² · no incluido en honorarios</div>
+    </div>
+    <div style="width:100%;display:flex;align-items:center;gap:10px;">
+      <div class="toggle" id="addon-toggle" onclick="toggleAddon()"><div class="toggle-thumb"></div></div>
+      <span style="font-size:13px;color:var(--muted);">Mostrar estimado de mobiliario</span>
+    </div>
+  </div>
+
+  <!-- Info contextual -->
+  <div class="info-box" id="info-box"></div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div>
+      <div class="footer-brand">VitalTech Corp + Arquitectura Clínica</div>
+      <div style="margin-top:3px;">Espacios clínicos · Laboratorios · Veterinarias · Costa Rica</div>
+    </div>
+    <div style="text-align:right;">
+      Válido 30 días naturales · Tarifas en USD<br>
+      Sujeto a condiciones del proyecto
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const MINS = { base: 8000, pro: 14000, lux: 28000 };
+  const TRACTOS = { base: 2, pro: 3, lux: 4 };
+  let ivaOn = false;
+  let addonOn = false;
+
+  function fmt(n) {
+    return '$' + Math.round(n).toLocaleString('en-US');
+  }
+
+  function getRate(id) {
+    return parseFloat(document.getElementById(id).value) || 0;
+  }
+
+  function tractoLabels(total, n) {
+    return Array.from({ length: n }, (_, i) =>
+      `Tracto ${i + 1}: ${fmt(total / n)}`
+    );
+  }
+
+  function update() {
+    const m2 = parseInt(document.getElementById('m2-slider').value);
+    document.getElementById('m2-out').textContent = m2 + ' m²';
+
+    const rates = {
+      base: getRate('r-base'),
+      pro: getRate('r-pro'),
+      lux: getRate('r-lux')
+    };
+    const iva = ivaOn ? 1.13 : 1;
+
+    ['base', 'pro', 'lux'].forEach(lvl => {
+      const raw = m2 * rates[lvl];
+      const total = Math.max(raw, MINS[lvl]) * iva;
+      const rateNote = '$' + rates[lvl] + '/m²' + (ivaOn ? ' +IVA' : '') + ' · mín. ' + fmt(MINS[lvl] * iva);
+
+      document.getElementById('tot-' + lvl).textContent = fmt(total);
+      document.getElementById('big-' + lvl).textContent = fmt(total);
+      document.getElementById('sub-' + lvl).textContent = '$' + rates[lvl] + '/m²' + (ivaOn ? ' +IVA' : '');
+      document.getElementById('desc-' + lvl).textContent = rateNote;
+      document.getElementById('tractos-' + lvl).innerHTML =
+        tractoLabels(total, TRACTOS[lvl])
+          .map(p => `<span class="tracto">${p}</span>`).join('');
+    });
+
+    // Addon
+    const addonEst = Math.round(m2 * 250);
+    document.getElementById('addon-val').textContent = '~' + fmt(addonEst) + ' est.';
+
+    // Info box
+    const baseTotal = Math.max(m2 * rates.base, MINS.base) * iva;
+    const proTotal = Math.max(m2 * rates.pro, MINS.pro) * iva;
+    const luxTotal = Math.max(m2 * rates.lux, MINS.lux) * iva;
+    const tipoLabels = { clinica: 'clínica', laboratorio: 'laboratorio', veterinaria: 'veterinaria' };
+    const tipoActivo = document.querySelector('#tipo-seg button.active')?.textContent?.toLowerCase() || 'proyecto';
+    document.getElementById('info-box').innerHTML =
+      `<strong>Resumen para este proyecto:</strong> ${tipoActivo} de ${m2} m² · El nivel Base cierra en ${fmt(baseTotal)}. El upgrade a Pro representa ${fmt(proTotal - baseTotal)} adicionales e incluye dirección técnica de obra completa. El upgrade a Lux agrega ${fmt(luxTotal - proTotal)} más y entrega el proyecto 100% habilitado, listo para operar.`;
+  }
+
+  function toggleIva() {
+    ivaOn = !ivaOn;
+    document.getElementById('iva-toggle').classList.toggle('on', ivaOn);
+    document.getElementById('iva-badge').classList.toggle('show', ivaOn);
+    update();
+  }
+
+  function toggleAddon() {
+    addonOn = !addonOn;
+    document.getElementById('addon-toggle').classList.toggle('on', addonOn);
+    update();
+  }
+
+  function setTipo(t, btn) {
+    document.querySelectorAll('#tipo-seg button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    update();
+  }
+
+  update();
+</script>
+</body>
+</html>
